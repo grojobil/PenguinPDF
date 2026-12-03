@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { fetchReviews, isValidReviews, renderAllReviews, renderReviews, reviewDateLabel, reviewPage, reviewRange, reviewView, setupReviewDialog } from "../docs/reviews.mjs";
+import { fetchWorldwideRating, fetchReviews, isValidReviews, renderAllReviews, renderReviews, reviewDateLabel, reviewPage, reviewRange, reviewView, setupReviewDialog } from "../docs/reviews.mjs";
 
 const publicSnapshot = JSON.parse(readFileSync(new URL("../docs/reviews-v2.json", import.meta.url)));
 const empty = { schemaVersion: 1, updatedAt: "2026-09-29T12:00:00Z", ratingCount: 0, ratingSum: 0, featured: [] };
@@ -262,18 +262,18 @@ test("the rating count opens the full-review dialog without adding another secti
 
 test("the App Store rating contributes to the same weighted average and dialog, not a review card", () => {
   const data = archiveFixture(2);
-  const apple = { count: 7, average: 4.5, storefront: "US", updatedAt: new Date().toISOString() };
+  const apple = { count: 7, average: 4.5, scope: "worldwide", platform: "iOS", updatedAt: new Date().toISOString() };
   const doc = fakeDocument();
   renderReviews(doc, data, "en", false, apple);
   assert.equal(doc.getElementById("reviewAverage").textContent, "4.3 / 5");
   assert.equal(doc.getElementById("reviewCount").textContent, "from 10 ratings");
   assert.match(doc.getElementById("reviewCount").getAttribute("aria-label"), /10 ratings/);
-  assert.match(doc.getElementById("reviewSummary").getAttribute("title"), /website ratings and U.S. App Store ratings/);
+  assert.match(doc.getElementById("reviewSummary").getAttribute("title"), /website ratings and worldwide iOS App Store ratings/);
   assert.equal(doc.getElementById("reviewGrid").children.length, data.featured.length);
   setupReviewDialog(doc, () => data, () => apple);
   doc.getElementById("reviewCount").dispatch("click");
   assert.equal(doc.getElementById("allReviewsSummary").textContent, "4.3 / 5 from 10 ratings");
-  assert.match(doc.getElementById("allReviewsNotice").textContent, /U.S. App Store/);
+  assert.match(doc.getElementById("allReviewsNotice").textContent, /worldwide iOS App Store/);
   assert.equal(doc.getElementById("allReviewsList").children.length, data.reviews.length);
   renderAllReviews(doc, data, "es", 0, apple);
   assert.equal(doc.getElementById("allReviewsSummary").textContent, "4,3 / 5 de 10 valoraciones");
@@ -283,16 +283,16 @@ test("the App Store rating contributes to the same weighted average and dialog, 
 });
 
 test("missing, invalid, or stale ratings from either source do not erase the other source", () => {
-  const apple = { count: 1, average: 5, storefront: "US", updatedAt: new Date().toISOString() };
+  const apple = { count: 1, average: 5, scope: "worldwide", platform: "iOS", updatedAt: new Date().toISOString() };
   const doc = fakeDocument();
   renderReviews(doc, null, "en", true, apple);
   assert.equal(doc.getElementById("reviewCount").textContent, "from 1 rating");
   assert.equal(doc.getElementById("reviewAverage").textContent, "5.0 / 5");
-  assert.equal(doc.getElementById("reviewSummary").getAttribute("title"), "Ratings from the U.S. App Store.");
+  assert.equal(doc.getElementById("reviewSummary").getAttribute("title"), "Worldwide iOS App Store ratings.");
   assert.equal(doc.getElementById("reviewCount").disabled, false);
   assert.equal(doc.getElementById("reviewGrid").hidden, true);
   for (const bad of [{ count: 0 }, { count: Number.MAX_SAFE_INTEGER }, { average: 6 },
-    { updatedAt: "2000-01-01" }, { updatedAt: "2999-01-01" }, { storefront: "GB" }]) {
+    { updatedAt: "2000-01-01" }, { updatedAt: "2999-01-01" }, { scope: "US" }, { platform: "macOS" }]) {
     assert.equal(reviewView(fixture(), "en", false, { ...apple, ...bad }).count, "from 3 ratings");
   }
 });
@@ -403,4 +403,16 @@ test("the carousel starts at the first source-selected reviews without assuming 
   assert.deepEqual(doc.getElementById("reviewGrid").children.slice(0, 2).map(card => card.children[1].textContent),
     publicSnapshot.featured.slice(0, 2).map(review => review.comment));
   assert.ok(publicSnapshot.featured.length <= 10);
+});
+
+test("worldwide snapshot is fetched separately and never accepts a U.S.-only rating", async () => {
+  const fixture = { scope: "worldwide", platform: "iOS", count: 4, average: 5, updatedAt: new Date().toISOString() };
+  const fetcher = data => async (url, options) => {
+    assert.equal(url, "app-store-rating-worldwide.json");
+    assert.equal(options.credentials, "omit");
+    return { ok: true, json: async () => data };
+  };
+  assert.deepEqual(await fetchWorldwideRating(fetcher(fixture)), fixture);
+  await assert.rejects(fetchWorldwideRating(fetcher({ ...fixture, scope: "US" })));
+  await assert.rejects(fetchWorldwideRating(fetcher({ ...fixture, updatedAt: "2000-01-01" })));
 });

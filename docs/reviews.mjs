@@ -16,8 +16,8 @@ const COPY = {
     plural: "from {count} ratings",
     private: "Optional feedback via Google Forms. Comments are published only with permission.",
     aggregate: "The average includes all valid submitted ratings, not just featured comments.",
-    combined: "Combined average of website ratings and U.S. App Store ratings, weighted by rating count.",
-    storeOnly: "Ratings from the U.S. App Store.",
+    combined: "Combined average of website ratings and worldwide iOS App Store ratings, weighted by rating count.",
+    storeOnly: "Worldwide iOS App Store ratings.",
     websiteUnavailable: "Website reviews are unavailable right now.",
     featured: "Selected feedback, shared with permission. The average includes all valid submitted ratings.",
     fiveStar: "Selected five-star reviews, shared with permission. The average includes all valid submitted ratings.",
@@ -46,8 +46,8 @@ const COPY = {
     plural: "de {count} valoraciones",
     private: "Opinión opcional mediante Google Forms. Solo publicamos comentarios con permiso.",
     aggregate: "La media incluye todas las valoraciones válidas enviadas, no solo los comentarios destacados.",
-    combined: "Media ponderada de las valoraciones del sitio web y del App Store de EE. UU.",
-    storeOnly: "Valoraciones del App Store de EE. UU.",
+    combined: "Media ponderada de las valoraciones del sitio web y del App Store de iOS en todo el mundo",
+    storeOnly: "Valoraciones del App Store de iOS en todo el mundo",
     websiteUnavailable: "Las reseñas del sitio web no están disponibles ahora.",
     featured: "Opiniones seleccionadas, publicadas con permiso. La media incluye todas las valoraciones válidas enviadas.",
     fiveStar: "Reseñas seleccionadas de cinco estrellas, publicadas con permiso. La media incluye todas las valoraciones válidas enviadas.",
@@ -66,7 +66,7 @@ const COPY = {
 
 function usableStoreRating(rating, siteCount) {
   const age = Date.now() - Date.parse(rating?.updatedAt);
-  return rating?.storefront === "US" && typeof rating.updatedAt === "string" &&
+  return rating?.scope === "worldwide" && rating?.platform === "iOS" && typeof rating.updatedAt === "string" &&
     Number.isSafeInteger(rating.count) && rating.count > 0 &&
     rating.count <= Math.floor(Number.MAX_SAFE_INTEGER / 5) - siteCount &&
     Number.isFinite(rating.average) && rating.average >= 1 && rating.average <= 5 &&
@@ -283,6 +283,18 @@ export async function fetchReviews(fetcher) {
   return data;
 }
 
+export async function fetchWorldwideRating(fetcher) {
+  const response = await fetcher("app-store-rating-worldwide.json", {
+    cache: "no-cache",
+    credentials: "omit",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("Worldwide App Store rating unavailable");
+  const rating = await response.json();
+  if (!usableStoreRating(rating, 0)) throw new Error("Invalid or stale worldwide App Store rating");
+  return rating;
+}
+
 if (typeof document !== "undefined" && document.getElementById("reviews")) {
   let snapshot = null;
   let storeRating;
@@ -322,10 +334,8 @@ if (typeof document !== "undefined" && document.getElementById("reviews")) {
   render();
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   fetchReviews(fetch).then(data => { snapshot = data; }).catch(() => { failed = true; }).finally(render);
-  if (typeof downloadStatsReady !== "undefined") {
-    downloadStatsReady.then(stats => {
-      storeRating = stats?.appStoreRating;
-      if (storeRating) render();
-    });
-  }
+  fetchWorldwideRating(fetch).then(data => {
+    storeRating = data;
+    render();
+  }).catch(() => { /* Keep the independently verified website reviews. */ });
 }
