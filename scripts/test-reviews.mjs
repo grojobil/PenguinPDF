@@ -270,7 +270,7 @@ test("the App Store rating contributes to the weighted average; quoted cards do 
   assert.equal(doc.getElementById("reviewCount").textContent, "from 10 ratings");
   assert.match(doc.getElementById("reviewCount").getAttribute("aria-label"), /10 ratings/);
   assert.match(doc.getElementById("reviewSummary").getAttribute("title"), /website ratings and worldwide iOS App Store ratings/);
-  assert.equal(doc.getElementById("reviewGrid").children.length, data.featured.length);
+  assert.equal(doc.getElementById("reviewGrid").children.length, 3);
   setupReviewDialog(doc, () => data, () => apple);
   doc.getElementById("reviewCount").dispatch("click");
   assert.equal(doc.getElementById("allReviewsSummary").textContent, "4.3 / 5 from 10 ratings");
@@ -291,7 +291,8 @@ test("missing, invalid, or stale ratings from either source do not erase the oth
   assert.equal(doc.getElementById("reviewAverage").textContent, "5.0 / 5");
   assert.equal(doc.getElementById("reviewSummary").getAttribute("title"), "Worldwide iOS App Store ratings.");
   assert.equal(doc.getElementById("reviewCount").disabled, false);
-  assert.equal(doc.getElementById("reviewGrid").hidden, true);
+  assert.equal(doc.getElementById("reviewGrid").hidden, false);
+  assert.equal(doc.getElementById("reviewGrid").children.length, 3);
   for (const bad of [{ count: 0 }, { count: Number.MAX_SAFE_INTEGER }, { average: 6 },
     { updatedAt: "2000-01-01" }, { updatedAt: "2999-01-01" }, { scope: "US" }, { platform: "macOS" }]) {
     assert.equal(reviewView(fixture(), "en", false, { ...apple, ...bad }).count, "from 3 ratings");
@@ -379,13 +380,13 @@ test("full-review text is rendered literally and invalid archives only show appr
   assert.equal(doc.getElementById("reviewSummary").hidden, true);
 });
 
-test("real dates appear only in the full list and historical reviews remain undated", () => {
+test("real dates appear in both views and imported reviews remain undated", () => {
   const data = archiveFixture(2);
   Object.assign(data.reviews[0], { date: "2026-10-05", dateType: "submitted" });
   Object.assign(data.reviews[1], { date: "2026-09-29", dateType: "imported" });
   const doc = fakeDocument();
   renderReviews(doc, data, "en");
-  assert.equal(doc.getElementById("reviewGrid").children[0].children[0].className, "reviewStars");
+  assert.equal(doc.getElementById("reviewGrid").children[0].children[0].children[1].getAttribute("datetime"), "2026-11-26");
   renderAllReviews(doc, data, "en");
   const cards = doc.getElementById("allReviewsList").children;
   const date = cards[3].children[0].children[1];
@@ -399,12 +400,24 @@ test("real dates appear only in the full list and historical reviews remain unda
   assert.equal(doc.getElementById("allReviewsList").children[4].children[0].className, "reviewStars");
 });
 
-test("the carousel starts at the first source-selected reviews without assuming a permanent live count", () => {
+test("the homepage sorts dated reviews from both sources, regardless of rating", () => {
   const doc = fakeDocument();
-  renderReviews(doc, publicSnapshot, "en");
-  assert.deepEqual(doc.getElementById("reviewGrid").children.slice(0, 2).map(card => card.children[1].textContent),
-    publicSnapshot.featured.slice(0, 2).map(review => review.comment));
-  assert.ok(publicSnapshot.featured.length <= 10);
+  const data = archiveFixture(3);
+  Object.assign(data.reviews[2], { date: "2026-12-01", dateType: "submitted" });
+  Object.assign(data.reviews[1], { date: "2026-12-02", dateType: "imported" });
+  data.featured = [data.reviews[1]];
+  renderReviews(doc, data, "en");
+  const summaries = doc.getElementById("reviewGrid").children;
+  assert.equal(doc.getElementById("reviewCaption").textContent, "Latest reviews");
+  assert.equal(summaries[0].children[0].children[1].getAttribute("datetime"), "2026-12-01");
+  assert.equal(summaries[0].children[0].children[0].getAttribute("aria-label"), "4 out of 5 stars");
+  assert.deepEqual(summaries.slice(1).map(c => c.children[0].children[1].getAttribute("datetime")),
+    ["2026-11-26", "2026-11-26", "2026-11-17"]);
+  renderReviews(doc, data, "es");
+  assert.equal(doc.getElementById("reviewCaption").textContent, "Últimas reseñas");
+  const live = reviewView(publicSnapshot, "en");
+  assert.ok(live.featured.length <= 10);
+  assert.deepEqual(live.featured.map(q => q.date), live.featured.map(q => q.date).sort().reverse());
 });
 
 test("worldwide snapshot is fetched separately and never accepts a U.S.-only rating", async () => {
@@ -429,7 +442,7 @@ test("approved App Store titles, bodies, source links and disclosures render sep
     const view = reviewView(publicSnapshot, lang, false, apple);
     assert.equal(view.ratingCount, publicSnapshot.ratingCount + 4);
     assert.equal(view.all.length, publicSnapshot.reviews.length + 3);
-    assert.equal(view.featured.length, publicSnapshot.featured.length);
+    assert.equal(view.featured.length, 10);
     renderAllReviews(doc, publicSnapshot, lang, 0, apple);
     quotes.forEach((q, index) => {
       const [stars, title, body, author, source] = doc.getElementById("allReviewsList").children[index].children;
@@ -437,9 +450,9 @@ test("approved App Store titles, bodies, source links and disclosures render sep
       assert.equal(body.textContent, q.comment);
       assert.equal(body.getAttribute("lang"), q.language);
       assert.equal(author.children[1].textContent, q.displayName);
-      assert.equal(stars.getAttribute("aria-label"), view.copy.rating.replace("{rating}", q.rating));
+      assert.equal(stars.children[0].getAttribute("aria-label"), view.copy.rating.replace("{rating}", q.rating));
       assert.equal(source.children[0].getAttribute("href"), `https://apps.apple.com/${q.storefront}/app/penguinpdf/id6830822105#productRatings`);
-      assert.equal(source.children[1].textContent, lang === "es" ? "Amistad con el desarrollador" : "Friend of the developer");
+      assert.equal(source.children[1].textContent, lang === "es" ? "El desarrollador conoce personalmente a quien escribió esta reseña y no se la pidió." : "The developer knows this reviewer personally and did not ask for this review.");
     });
     assert.equal(doc.getElementById("allReviewsAppStoreLink").getAttribute("href"),
       `https://apps.apple.com/${lang === "es" ? "es" : "us"}/app/penguinpdf/id6830822105#productRatings`);
