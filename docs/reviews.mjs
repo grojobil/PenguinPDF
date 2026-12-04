@@ -5,6 +5,8 @@ export { isValidReviews } from "./review-data.mjs?v=f02d8b8ae7f3";
 const STORE_QUOTES = [
   {
     "id": "apple-14837706867",
+    "date": "2026-11-26",
+    "dateType": "app-store",
     "title": "Muy útil para el trabajo",
     "comment": "Uso esta app constantemente para temas de trabajo. Funciona muy rápido, es muy ordenada, tiene muchas funcionalidades y además es gratis! La recomiendo, 10/10",
     "rating": 5,
@@ -14,6 +16,8 @@ const STORE_QUOTES = [
   },
   {
     "id": "apple-14837651186",
+    "date": "2026-11-26",
+    "dateType": "app-store",
     "title": "SAVED A LOT OF MY TIME",
     "comment": "This app is really one of the best discoveries of the year. Works smoothly and it’s free. THANKS!",
     "rating": 5,
@@ -23,6 +27,8 @@ const STORE_QUOTES = [
   },
   {
     "id": "apple-14800295082",
+    "date": "2026-11-17",
+    "dateType": "app-store",
     "title": "Can’t believe this is completely free",
     "comment": "Love this app, saw the add, downloaded. I was pretty sceptic, considering most apps like this says free and after you have to pay to use it. But I was wrong, IT IS COMPLETELY FREE and super smooth and easy to use. To whoever made this app, big thanks!",
     "rating": 5,
@@ -39,6 +45,8 @@ const COPY = {
     intro: "Feedback from people using PenguinPDF.",
     link: "Leave a review",
     selectedLabel: "Featured reviews",
+    latestLabel: "Latest reviews",
+    latestPolicy: "Newest dated website and App Store reviews. All valid ratings count toward the average.",
     invitation: "Tried PenguinPDF? Tell us what you think.",
     unavailable: "Reviews are unavailable right now. You can still leave yours.",
     anonymous: "PenguinPDF user",
@@ -60,7 +68,7 @@ const COPY = {
     publicNotice: "Comments shared with permission. App Store reviews first.",
     storeReviews: "See App Store reviews",
     storeQuote: { us: "U.S. App Store", es: "Spain App Store" },
-    friend: "Friend of the developer",
+    disclosure: "The developer knows this reviewer personally and did not ask for this review.",
     noComments: "No public comments yet.",
     close: "Close reviews",
     submittedDate: "Feedback received on {date}",
@@ -71,6 +79,8 @@ const COPY = {
     intro: "Opiniones de personas que usan PenguinPDF.",
     link: "Dejar una reseña",
     selectedLabel: "Reseñas destacadas",
+    latestLabel: "Últimas reseñas",
+    latestPolicy: "Las reseñas con fecha más recientes del sitio web y del App Store. Todas las valoraciones válidas cuentan para la media.",
     invitation: "¿Has probado PenguinPDF? Cuéntanos qué te parece.",
     unavailable: "Las reseñas no están disponibles ahora. Puedes dejar la tuya.",
     anonymous: "Usuario de PenguinPDF",
@@ -92,7 +102,7 @@ const COPY = {
     publicNotice: "Comentarios publicados con permiso. Primero, las reseñas del App Store.",
     storeReviews: "Ver reseñas en el App Store",
     storeQuote: { us: "App Store de EE. UU.", es: "App Store de España" },
-    friend: "Amistad con el desarrollador",
+    disclosure: "El desarrollador conoce personalmente a quien escribió esta reseña y no se la pidió.",
     noComments: "Todavía no hay comentarios públicos.",
     close: "Cerrar reseñas",
     submittedDate: "Opinión recibida el {date}",
@@ -116,6 +126,13 @@ export function reviewView(data, language, failed = false, storeRating) {
   const storeCount = usableStoreRating(storeRating, siteCount) ? storeRating.count : 0;
   const count = siteCount + storeCount;
   const sum = (valid ? data.ratingSum : 0) + (storeCount ? storeRating.average * storeCount : 0);
+  const hasArchive = valid && data.schemaVersion === 2;
+  const all = [...STORE_QUOTES, ...(hasArchive ? data.reviews : [])];
+  const latest = hasArchive || storeCount > 0;
+  // Both sources have calendar-day precision here. Preserve source order within ties.
+  const featured = latest ? all.filter(review => review.date &&
+    (review.dateType === "submitted" || review.dateType === "app-store"))
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10) : valid ? data.featured : [];
   return {
     lang,
     copy,
@@ -126,10 +143,8 @@ export function reviewView(data, language, failed = false, storeRating) {
     ratingSource: storeCount ? (siteCount ? copy.combined : copy.storeOnly) : copy.aggregate,
     includesStore: storeCount > 0,
     status: failed ? (storeCount ? copy.websiteUnavailable : copy.unavailable) : count ? copy.intro : copy.invitation,
-    policy: valid && data.featured.length ? data.featured.every(review => review.rating === 5) ? copy.fiveStar : copy.featured : count ? copy.aggregate : copy.private,
-    featured: valid ? data.featured : [],
-    all: [...STORE_QUOTES, ...(valid && data.schemaVersion === 2 ? data.reviews : [])],
-    hasArchive: valid && data.schemaVersion === 2,
+    policy: latest ? copy.latestPolicy : valid && data.featured.length ? data.featured.every(review => review.rating === 5) ? copy.fiveStar : copy.featured : count ? copy.aggregate : copy.private,
+    featured, all, latest,
     hasRatings: count > 0,
   };
 }
@@ -170,10 +185,10 @@ export function renderReviews(doc, data, language, failed = false, storeRating) 
   element("reviewLink").setAttribute("title", view.copy.private);
   element("reviewStatus").textContent = view.status;
   element("reviewStatus").hidden = !view.status;
-  element("reviewCaption").textContent = view.copy.selectedLabel;
+  element("reviewCaption").textContent = view.latest ? view.copy.latestLabel : view.copy.selectedLabel;
   element("reviewCaption").hidden = view.featured.length === 0;
   element("reviewGrid").setAttribute("aria-description", view.policy);
-  const cards = view.featured.map(review => makeReviewCard(doc, review, view));
+  const cards = view.featured.map(review => makeReviewCard(doc, review, view, view.latest));
   element("reviewGrid").replaceChildren(...cards);
   element("reviewGrid").hidden = cards.length === 0;
   element("reviewGrid").style.setProperty("--review-count", Math.max(1, cards.length));
@@ -222,7 +237,7 @@ function makeReviewCard(doc, review, view, showDate = false) {
     author.append(avatar, name);
     const stars = makeStars(doc, review.rating, view.copy.rating);
     let header = stars;
-    if (showDate && review.date && review.dateType === "submitted") {
+    if (showDate && review.date && (review.dateType === "submitted" || review.dateType === "app-store")) {
       header = doc.createElement("div");
       header.className = "reviewCardHeader";
       const date = doc.createElement("time");
@@ -248,7 +263,7 @@ function makeReviewCard(doc, review, view, showDate = false) {
       link.setAttribute("rel", "noopener noreferrer");
       link.textContent = view.copy.storeQuote[review.storefront];
       const disclosure = doc.createElement("span");
-      disclosure.textContent = view.copy.friend;
+      disclosure.textContent = view.copy.disclosure;
       source.append(link, disclosure);
       card.replaceChildren(header, title, quote, author, source);
     }
@@ -363,7 +378,7 @@ if (typeof document !== "undefined" && document.getElementById("reviews")) {
   const next = document.getElementById("reviewsNext");
   const renderDialog = setupReviewDialog(document, () => snapshot, () => storeRating);
   const updateNavigation = () => {
-    const view = reviewView(snapshot, document.documentElement.lang, failed);
+    const view = reviewView(snapshot, document.documentElement.lang, failed, storeRating);
     const step = (grid.firstElementChild?.getBoundingClientRect().width || grid.clientWidth) + 14;
     const range = reviewRange(view.featured.length, grid.scrollLeft, grid.clientWidth, step);
     document.getElementById("reviewNavigation").hidden = !range.overflow;
