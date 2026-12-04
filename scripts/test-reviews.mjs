@@ -257,10 +257,11 @@ test("the rating count opens the full-review dialog without adding another secti
   assert.equal(doc.getElementById("reviewCount").disabled, false);
   assert.match(doc.getElementById("reviewCount").getAttribute("aria-label"), /View all reviews/);
   renderReviews(doc, fixture(), "en");
-  assert.equal(doc.getElementById("reviewCount").disabled, true, "Legacy featured-only data must not pretend to contain all reviews");
+  assert.equal(doc.getElementById("reviewCount").disabled, false, "The approved App Store quotes can still be browsed");
+  assert.equal(reviewView(fixture(), "en").all.length, 3);
 });
 
-test("the App Store rating contributes to the same weighted average and dialog, not a review card", () => {
+test("the App Store rating contributes to the weighted average; quoted cards do not contribute again", () => {
   const data = archiveFixture(2);
   const apple = { count: 7, average: 4.5, scope: "worldwide", platform: "iOS", updatedAt: new Date().toISOString() };
   const doc = fakeDocument();
@@ -274,7 +275,7 @@ test("the App Store rating contributes to the same weighted average and dialog, 
   doc.getElementById("reviewCount").dispatch("click");
   assert.equal(doc.getElementById("allReviewsSummary").textContent, "4.3 / 5 from 10 ratings");
   assert.match(doc.getElementById("allReviewsNotice").textContent, /worldwide iOS App Store/);
-  assert.equal(doc.getElementById("allReviewsList").children.length, data.reviews.length);
+  assert.equal(doc.getElementById("allReviewsList").children.length, data.reviews.length + 3);
   renderAllReviews(doc, data, "es", 0, apple);
   assert.equal(doc.getElementById("allReviewsSummary").textContent, "4,3 / 5 de 10 valoraciones");
   assert.equal(doc.getElementById("allReviewsAppStoreLink").textContent, "Ver reseñas en el App Store");
@@ -302,14 +303,14 @@ test("all public reviews include lower ratings and retain the complete aggregate
   const doc = fakeDocument();
   renderAllReviews(doc, data, "en");
   assert.equal(doc.getElementById("allReviewsList").children.length, 10);
-  assert.equal(doc.getElementById("allReviewsList").children[2].children[0].getAttribute("aria-label"), "4 out of 5 stars");
+  assert.equal(doc.getElementById("allReviewsList").children[5].children[0].getAttribute("aria-label"), "4 out of 5 stars");
   assert.match(doc.getElementById("allReviewsSummary").textContent, /from 37 ratings/);
   assert.match(doc.getElementById("allReviewsNotice").textContent, /permission/);
-  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reviews 1 to 10 of 36");
+  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reviews 1 to 10 of 39");
   renderAllReviews(doc, data, "es", 3);
-  assert.equal(doc.getElementById("allReviewsList").children.length, 6);
+  assert.equal(doc.getElementById("allReviewsList").children.length, 9);
   assert.equal(doc.getElementById("allReviewsTitle").textContent, "Todas las reseñas");
-  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reseñas 31 a 36 de 36");
+  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reseñas 31 a 39 de 39");
   assert.equal(doc.getElementById("allReviewsNext").disabled, true);
 });
 
@@ -322,17 +323,17 @@ test("review pagination is bounded and shows every public comment once", () => {
   const comments = [];
   for (let page = 0; page < 4; page++) {
     renderAllReviews(doc, data, "en", page);
-    comments.push(...doc.getElementById("allReviewsList").children.map(card => card.children[1].textContent));
+    comments.push(...doc.getElementById("allReviewsList").children.filter(card => !card.className.includes("storeReviewCard")).map(card => card.children[1].textContent));
   }
   assert.deepEqual(comments, data.reviews.map(review => review.comment));
 });
 
-test("private ratings without public comments show an honest empty dialog", () => {
+test("private website ratings do not invent website comments", () => {
   const data = { ...archiveFixture(0), featured: [], reviews: [] };
   const doc = fakeDocument();
   renderAllReviews(doc, data, "en");
-  assert.equal(doc.getElementById("allReviewsList").children.length, 0);
-  assert.equal(doc.getElementById("allReviewsEmpty").hidden, false);
+  assert.equal(doc.getElementById("allReviewsList").children.length, 3);
+  assert.equal(doc.getElementById("allReviewsEmpty").hidden, true);
   assert.equal(doc.getElementById("allReviewsNavigation").hidden, true);
   assert.match(doc.getElementById("allReviewsSummary").textContent, /from 1 rating/);
 });
@@ -349,32 +350,33 @@ test("dialog opens, paginates, dismisses, restores focus, and resets on reopen",
   assert.equal(dialog.open, true);
   assert.equal(doc.activeElement, doc.getElementById("allReviewsClose"));
   doc.getElementById("allReviewsNext").dispatch("click");
-  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reviews 11 to 20 of 36");
+  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reviews 11 to 20 of 39");
   assert.equal(doc.activeElement, doc.getElementById("allReviewsList"));
   doc.documentElement.lang = "es";
   refreshDialog();
-  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reseñas 11 a 20 de 36");
+  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reseñas 11 a 20 de 39");
   dialog.dispatch("click", { clientX: 200, clientY: 200 });
   assert.equal(dialog.open, true, "Clicking inside the dialog should not close it");
   dialog.dispatch("click", { clientX: 10, clientY: 10 });
   assert.equal(dialog.open, false);
   assert.equal(doc.activeElement, trigger);
   trigger.dispatch("click");
-  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reseñas 1 a 10 de 36");
+  assert.equal(doc.getElementById("allReviewsRange").textContent, "Reseñas 1 a 10 de 39");
   doc.getElementById("allReviewsClose").dispatch("click");
   assert.equal(dialog.open, false);
   assert.equal(doc.activeElement, trigger);
 });
 
-test("full-review text is rendered literally and invalid archives never enable the count", () => {
+test("full-review text is rendered literally and invalid archives only show approved quotes", () => {
   const data = archiveFixture(1);
   data.reviews[0].comment = '<img src=x onerror="attack()">';
   const doc = fakeDocument();
   renderAllReviews(doc, data, "en");
-  assert.equal(doc.getElementById("allReviewsList").children[0].children[1].textContent, data.reviews[0].comment);
+  assert.equal(doc.getElementById("allReviewsList").children[3].children[1].textContent, data.reviews[0].comment);
   data.reviews.push({ ...data.reviews[0] });
   renderReviews(doc, data, "en", true);
-  assert.equal(doc.getElementById("reviewCount").disabled, true);
+  assert.equal(reviewView(data, "en", true).all.length, 3);
+  assert.equal(doc.getElementById("reviewSummary").hidden, true);
 });
 
 test("real dates appear only in the full list and historical reviews remain undated", () => {
@@ -386,15 +388,15 @@ test("real dates appear only in the full list and historical reviews remain unda
   assert.equal(doc.getElementById("reviewGrid").children[0].children[0].className, "reviewStars");
   renderAllReviews(doc, data, "en");
   const cards = doc.getElementById("allReviewsList").children;
-  const date = cards[0].children[0].children[1];
+  const date = cards[3].children[0].children[1];
   assert.equal(date.tagName, "time");
   assert.equal(date.getAttribute("datetime"), "2026-10-05");
   assert.equal(date.textContent, "Oct 5, 2026");
-  assert.equal(cards[1].children[0].className, "reviewStars");
+  assert.equal(cards[4].children[0].className, "reviewStars");
   assert.equal(reviewDateLabel({}, "en"), "");
   assert.equal(reviewDateLabel(data.reviews[1], "es"), "");
   renderAllReviews(doc, data, "es");
-  assert.equal(doc.getElementById("allReviewsList").children[1].children[0].className, "reviewStars");
+  assert.equal(doc.getElementById("allReviewsList").children[4].children[0].className, "reviewStars");
 });
 
 test("the carousel starts at the first source-selected reviews without assuming a permanent live count", () => {
@@ -415,4 +417,34 @@ test("worldwide snapshot is fetched separately and never accepts a U.S.-only rat
   assert.deepEqual(await fetchWorldwideRating(fetcher(fixture)), fixture);
   await assert.rejects(fetchWorldwideRating(fetcher({ ...fixture, scope: "US" })));
   await assert.rejects(fetchWorldwideRating(fetcher({ ...fixture, updatedAt: "2000-01-01" })));
+});
+
+test("approved App Store titles, bodies, source links and disclosures render separately in both locales", () => {
+  const apple = { count: 4, average: 5, scope: "worldwide", platform: "iOS", updatedAt: new Date().toISOString() };
+  const doc = fakeDocument();
+  const quotes = reviewView(publicSnapshot, "en", false, apple).all.slice(0, 3);
+  assert.equal(new Set(quotes.map(q => q.id)).size, 3);
+  assert.deepEqual(quotes.map(q => q.storefront).sort(), ["es", "es", "us"]);
+  for (const lang of ["en", "es"]) {
+    const view = reviewView(publicSnapshot, lang, false, apple);
+    assert.equal(view.ratingCount, publicSnapshot.ratingCount + 4);
+    assert.equal(view.all.length, publicSnapshot.reviews.length + 3);
+    assert.equal(view.featured.length, publicSnapshot.featured.length);
+    renderAllReviews(doc, publicSnapshot, lang, 0, apple);
+    quotes.forEach((q, index) => {
+      const [stars, title, body, author, source] = doc.getElementById("allReviewsList").children[index].children;
+      assert.equal(title.textContent, q.title);
+      assert.equal(body.textContent, q.comment);
+      assert.equal(body.getAttribute("lang"), q.language);
+      assert.equal(author.children[1].textContent, q.displayName);
+      assert.equal(stars.getAttribute("aria-label"), view.copy.rating.replace("{rating}", q.rating));
+      assert.equal(source.children[0].getAttribute("href"), `https://apps.apple.com/${q.storefront}/app/penguinpdf/id6830822105#productRatings`);
+      assert.equal(source.children[1].textContent, lang === "es" ? "Amistad con el desarrollador" : "Friend of the developer");
+    });
+    assert.equal(doc.getElementById("allReviewsAppStoreLink").getAttribute("href"),
+      `https://apps.apple.com/${lang === "es" ? "es" : "us"}/app/penguinpdf/id6830822105#productRatings`);
+  }
+  const expired = reviewView(publicSnapshot, "en", false, { ...apple, updatedAt: "2000-01-01" });
+  assert.equal(expired.ratingCount, publicSnapshot.ratingCount);
+  assert.equal(expired.all.length, publicSnapshot.reviews.length + 3);
 });
