@@ -914,6 +914,9 @@
     .allReviewList{ min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 6px; border-top:1px solid rgba(23,23,26,0.08); }
     .allReviewList .reviewCard{ padding:20px 0; border:0; border-bottom:1px solid rgba(23,23,26,0.08); border-radius:0; background:none; box-shadow:none; backdrop-filter:none; gap:10px; }
     .allReviewList .reviewCard blockquote{ font-size:14px; }
+    .reviewQuoteTitle{ margin:0; font-size:15px; }
+    .reviewQuoteSource{ display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:#55505c; }
+    .reviewQuoteSource a{ color:inherit; text-underline-offset:2px; }
     .reviewCardHeader{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; width:100%; }
     .reviewDate{ color:rgba(23,23,26,0.52); font-size:11px; line-height:1.5; }
     .allReviewList .reviewAvatar{ flex-basis:30px; width:30px; height:30px; }
@@ -1558,7 +1561,7 @@
       </div>
       <p class="reviewsDialogSummary" id="allReviewsSummary"></p>
       <p class="reviewsDialogNotice">
-        <span id="allReviewsNotice">Comments shared with permission. Newest first.</span>
+        <span id="allReviewsNotice">Comments shared with permission. App Store reviews first.</span>
         <a id="allReviewsAppStoreLink" href="https://apps.apple.com/us/app/penguinpdf/id6830822105#productRatings" target="_blank" rel="noopener noreferrer">See App Store reviews</a>
       </p>
       <div class="allReviewList" id="allReviewsList" role="region" aria-label="All reviews" tabindex="0"></div>
@@ -2286,7 +2289,7 @@
     applyLanguage(getInitialLanguage());
     const downloadStatsReady = loadDownloadStats();
   </script>
-  <script type="module" src="reviews.mjs?v=42db3bb25f04"></script>
+  <script type="module" src="reviews.mjs?v=6fbf30231818"></script>
   <script type="module" src="analytics.mjs?v=4"></script>
 </body>
 </html>
