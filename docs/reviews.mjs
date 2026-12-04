@@ -1,6 +1,37 @@
 import { isValidReviews } from "./review-data.mjs?v=f02d8b8ae7f3";
 export { isValidReviews } from "./review-data.mjs?v=f02d8b8ae7f3";
 
+// Display only: reviewer-authorized quotations, not additional rating submissions.
+const STORE_QUOTES = [
+  {
+    "id": "apple-14837706867",
+    "title": "Muy útil para el trabajo",
+    "comment": "Uso esta app constantemente para temas de trabajo. Funciona muy rápido, es muy ordenada, tiene muchas funcionalidades y además es gratis! La recomiendo, 10/10",
+    "rating": 5,
+    "displayName": "brdom97",
+    "storefront": "es",
+    "language": "es"
+  },
+  {
+    "id": "apple-14837651186",
+    "title": "SAVED A LOT OF MY TIME",
+    "comment": "This app is really one of the best discoveries of the year. Works smoothly and it’s free. THANKS!",
+    "rating": 5,
+    "displayName": "Patty_RZ",
+    "storefront": "es",
+    "language": "en"
+  },
+  {
+    "id": "apple-14800295082",
+    "title": "Can’t believe this is completely free",
+    "comment": "Love this app, saw the add, downloaded. I was pretty sceptic, considering most apps like this says free and after you have to pay to use it. But I was wrong, IT IS COMPLETELY FREE and super smooth and easy to use. To whoever made this app, big thanks!",
+    "rating": 5,
+    "displayName": "Lamascuki",
+    "storefront": "us",
+    "language": "en"
+  }
+];
+
 const COPY = {
   en: {
     tag: "What people are saying",
@@ -26,8 +57,10 @@ const COPY = {
     range: "Reviews {start} to {end} of {count}",
     allTitle: "All reviews",
     browse: "View all reviews ({count} ratings)",
-    publicNotice: "Comments shared with permission. Newest first.",
+    publicNotice: "Comments shared with permission. App Store reviews first.",
     storeReviews: "See App Store reviews",
+    storeQuote: { us: "U.S. App Store", es: "Spain App Store" },
+    friend: "Friend of the developer",
     noComments: "No public comments yet.",
     close: "Close reviews",
     submittedDate: "Feedback received on {date}",
@@ -56,8 +89,10 @@ const COPY = {
     range: "Reseñas {start} a {end} de {count}",
     allTitle: "Todas las reseñas",
     browse: "Ver todas las reseñas ({count} valoraciones)",
-    publicNotice: "Comentarios publicados con permiso. Los más recientes primero.",
+    publicNotice: "Comentarios publicados con permiso. Primero, las reseñas del App Store.",
     storeReviews: "Ver reseñas en el App Store",
+    storeQuote: { us: "App Store de EE. UU.", es: "App Store de España" },
+    friend: "Amistad con el desarrollador",
     noComments: "Todavía no hay comentarios públicos.",
     close: "Cerrar reseñas",
     submittedDate: "Opinión recibida el {date}",
@@ -93,7 +128,7 @@ export function reviewView(data, language, failed = false, storeRating) {
     status: failed ? (storeCount ? copy.websiteUnavailable : copy.unavailable) : count ? copy.intro : copy.invitation,
     policy: valid && data.featured.length ? data.featured.every(review => review.rating === 5) ? copy.fiveStar : copy.featured : count ? copy.aggregate : copy.private,
     featured: valid ? data.featured : [],
-    all: valid && data.schemaVersion === 2 ? data.reviews : [],
+    all: [...STORE_QUOTES, ...(valid && data.schemaVersion === 2 ? data.reviews : [])],
     hasArchive: valid && data.schemaVersion === 2,
     hasRatings: count > 0,
   };
@@ -121,7 +156,7 @@ function makeStars(doc, rating, label) {
 export function renderReviews(doc, data, language, failed = false, storeRating) {
   const view = reviewView(data, language, failed, storeRating);
   const element = id => doc.getElementById(id);
-  const canBrowse = view.hasArchive || view.includesStore;
+  const canBrowse = view.all.length > 0 || view.includesStore;
   element("reviewsTag").textContent = view.copy.tag;
   element("reviewsTitle").textContent = view.title;
   element("reviewLinkLabel").textContent = view.copy.link;
@@ -198,6 +233,25 @@ function makeReviewCard(doc, review, view, showDate = false) {
       header.append(stars, date);
     }
     card.append(header, quote, author);
+    if (review.storefront) {
+      card.className += " storeReviewCard";
+      const title = doc.createElement("h3");
+      title.className = "reviewQuoteTitle";
+      title.setAttribute("lang", review.language);
+      title.textContent = review.title;
+      quote.setAttribute("lang", review.language);
+      const source = doc.createElement("small");
+      source.className = "reviewQuoteSource";
+      const link = doc.createElement("a");
+      link.setAttribute("href", storefrontURL(review.storefront));
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noopener noreferrer");
+      link.textContent = view.copy.storeQuote[review.storefront];
+      const disclosure = doc.createElement("span");
+      disclosure.textContent = view.copy.friend;
+      source.append(link, disclosure);
+      card.replaceChildren(header, title, quote, author, source);
+    }
     return card;
 }
 
@@ -205,6 +259,10 @@ export function reviewPage(total, requested = 0) {
   const pages = Math.max(1, Math.ceil(total / 10));
   const page = Math.min(pages - 1, Math.max(0, Math.trunc(requested) || 0));
   return { page, pages, start: page * 10, end: Math.min(total, (page + 1) * 10), previous: page > 0, next: page + 1 < pages };
+}
+
+function storefrontURL(territory) {
+  return `https://apps.apple.com/${territory === "es" ? "es" : "us"}/app/penguinpdf/id6830822105#productRatings`;
 }
 
 export function renderAllReviews(doc, data, language, requested = 0, storeRating) {
@@ -215,6 +273,7 @@ export function renderAllReviews(doc, data, language, requested = 0, storeRating
   element("allReviewsSummary").textContent = view.hasRatings ? `${view.average} ${view.count}` : "";
   element("allReviewsNotice").textContent = view.includesStore ? view.ratingSource + " " + view.copy.publicNotice : view.copy.publicNotice;
   element("allReviewsAppStoreLink").textContent = view.copy.storeReviews;
+  element("allReviewsAppStoreLink").setAttribute("href", storefrontURL(view.lang === "es" ? "es" : "us"));
   element("allReviewsEmpty").textContent = view.copy.noComments;
   element("allReviewsEmpty").hidden = view.all.length > 0;
   element("allReviewsList").replaceChildren(...view.all.slice(range.start, range.end).map(review => makeReviewCard(doc, review, view, true)));
