@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "startedAt": "2026-09-29T19:18:43.806Z",
-  "updatedAt": "2026-12-05T04:31:14.603Z",
-  "total": 2342,
+  "updatedAt": "2026-12-05T14:32:22.057Z",
+  "total": 2345,
   "byPlatform": {
-    "macOS": 696,
-    "Windows": 1470
+    "macOS": 697,
+    "Windows": 1472
   },
   "byRelease": {
-    "v1.0.0": 169,
-    "v2.0.0": 706,
+    "v1.0.0": 170,
+    "v2.0.0": 707,
     "v3.0.0": 24,
-    "v3.0.1": 1267
+    "v3.0.1": 1268
   },
   "assets": [
     {
@@ -26,7 +26,7 @@
       "name": "PenguinPDF_x64-setup.exe",
       "release": "v1.0.0",
       "platform": "Windows",
-      "downloads": 132
+      "downloads": 133
     },
     {
       "id": 352924837,
@@ -47,7 +47,7 @@
       "name": "PenguinPDF_x64-setup.exe",
       "release": "v2.0.0",
       "platform": "Windows",
-      "downloads": 297
+      "downloads": 298
     },
     {
       "id": 597401249,
@@ -124,7 +124,7 @@
       "name": "PenguinPDF-3.0.1-macOS-Apple-Silicon.dmg",
       "release": "v3.0.1",
       "platform": "macOS",
-      "downloads": 215
+      "downloads": 216
     }
   ],
   "appStoreDownloads": {
@@ -135,6 +135,6 @@
     "count": 2,
     "average": 5,
     "storefront": "US",
-    "updatedAt": "2026-12-05T04:31:14.521Z"
+    "updatedAt": "2026-12-05T14:32:21.903Z"
   }
 }
