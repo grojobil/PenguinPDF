@@ -413,6 +413,10 @@ test("the homepage sorts dated reviews from both sources, regardless of rating",
   assert.equal(summaries[0].children[0].children[0].getAttribute("aria-label"), "4 out of 5 stars");
   assert.deepEqual(summaries.slice(1).map(c => c.children[0].children[1].getAttribute("datetime")),
     ["2026-11-26", "2026-11-26", "2026-11-17"]);
+  for (const card of summaries.slice(1)) {
+    assert.equal(card.children.length, 5);
+    assert.equal(card.children[4].children.length, 1);
+  }
   renderReviews(doc, data, "es");
   assert.equal(doc.getElementById("reviewCaption").textContent, "Últimas reseñas");
   const live = reviewView(publicSnapshot, "en");
@@ -432,7 +436,7 @@ test("worldwide snapshot is fetched separately and never accepts a U.S.-only rat
   await assert.rejects(fetchWorldwideRating(fetcher({ ...fixture, updatedAt: "2000-01-01" })));
 });
 
-test("approved App Store titles, bodies, source links and disclosures render separately in both locales", () => {
+test("approved App Store reviews display their original content and source in both locales", () => {
   const apple = { count: 4, average: 5, scope: "worldwide", platform: "iOS", updatedAt: new Date().toISOString() };
   const doc = fakeDocument();
   const quotes = reviewView(publicSnapshot, "en", false, apple).all.slice(0, 3);
@@ -445,14 +449,16 @@ test("approved App Store titles, bodies, source links and disclosures render sep
     assert.equal(view.featured.length, 10);
     renderAllReviews(doc, publicSnapshot, lang, 0, apple);
     quotes.forEach((q, index) => {
-      const [stars, title, body, author, source] = doc.getElementById("allReviewsList").children[index].children;
+      const card = doc.getElementById("allReviewsList").children[index];
+      assert.equal(card.children.length, 5);
+      const [stars, title, body, author, source] = card.children;
       assert.equal(title.textContent, q.title);
       assert.equal(body.textContent, q.comment);
       assert.equal(body.getAttribute("lang"), q.language);
       assert.equal(author.children[1].textContent, q.displayName);
       assert.equal(stars.children[0].getAttribute("aria-label"), view.copy.rating.replace("{rating}", q.rating));
+      assert.equal(source.children.length, 1);
       assert.equal(source.children[0].getAttribute("href"), `https://apps.apple.com/${q.storefront}/app/penguinpdf/id6830822105#productRatings`);
-      assert.equal(source.children[1].textContent, lang === "es" ? "El desarrollador conoce personalmente a quien escribió esta reseña y no se la pidió." : "The developer knows this reviewer personally and did not ask for this review.");
     });
     assert.equal(doc.getElementById("allReviewsAppStoreLink").getAttribute("href"),
       `https://apps.apple.com/${lang === "es" ? "es" : "us"}/app/penguinpdf/id6830822105#productRatings`);

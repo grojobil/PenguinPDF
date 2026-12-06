@@ -68,7 +68,6 @@ const COPY = {
     publicNotice: "Comments shared with permission. App Store reviews first.",
     storeReviews: "See App Store reviews",
     storeQuote: { us: "U.S. App Store", es: "Spain App Store" },
-    disclosure: "The developer knows this reviewer personally and did not ask for this review.",
     noComments: "No public comments yet.",
     close: "Close reviews",
     submittedDate: "Feedback received on {date}",
@@ -102,7 +101,6 @@ const COPY = {
     publicNotice: "Comentarios publicados con permiso. Primero, las reseñas del App Store.",
     storeReviews: "Ver reseñas en el App Store",
     storeQuote: { us: "App Store de EE. UU.", es: "App Store de España" },
-    disclosure: "El desarrollador conoce personalmente a quien escribió esta reseña y no se la pidió.",
     noComments: "Todavía no hay comentarios públicos.",
     close: "Cerrar reseñas",
     submittedDate: "Opinión recibida el {date}",
@@ -262,9 +260,7 @@ function makeReviewCard(doc, review, view, showDate = false) {
       link.setAttribute("target", "_blank");
       link.setAttribute("rel", "noopener noreferrer");
       link.textContent = view.copy.storeQuote[review.storefront];
-      const disclosure = doc.createElement("span");
-      disclosure.textContent = view.copy.disclosure;
-      source.append(link, disclosure);
+      source.append(link);
       card.replaceChildren(header, title, quote, author, source);
     }
     return card;
