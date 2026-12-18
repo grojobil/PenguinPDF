@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "startedAt": "2026-09-29T19:18:43.806Z",
-  "updatedAt": "2026-12-18T06:47:51.998Z",
+  "updatedAt": "2026-12-18T14:05:47.532Z",
   "total": 2493,
   "byPlatform": {
     "macOS": 757,
@@ -135,6 +135,6 @@
     "count": 2,
     "average": 5,
     "storefront": "US",
-    "updatedAt": "2026-12-18T06:47:51.973Z"
+    "updatedAt": "2026-12-18T14:05:47.360Z"
   }
 }
