@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "startedAt": "2026-09-29T19:18:43.806Z",
-  "updatedAt": "2026-12-22T01:39:03.872Z",
-  "total": 2498,
+  "updatedAt": "2026-12-22T06:40:51.048Z",
+  "total": 2502,
   "byPlatform": {
     "macOS": 758,
-    "Windows": 1556
+    "Windows": 1557
   },
   "byRelease": {
     "v1.0.0": 171,
     "v2.0.0": 708,
     "v3.0.0": 24,
-    "v3.0.1": 1411
+    "v3.0.1": 1412
   },
   "assets": [
     {
@@ -110,7 +110,7 @@
       "name": "PenguinPDF_x64-setup.exe",
       "release": "v3.0.1",
       "platform": "Windows",
-      "downloads": 816
+      "downloads": 817
     },
     {
       "id": 730553833,
@@ -128,13 +128,13 @@
     }
   ],
   "appStoreDownloads": {
-    "total": 184,
-    "through": "2026-12-11"
+    "total": 187,
+    "through": "2026-12-19"
   },
   "appStoreRating": {
     "count": 2,
     "average": 5,
     "storefront": "US",
-    "updatedAt": "2026-12-22T01:39:03.637Z"
+    "updatedAt": "2026-12-22T06:40:50.923Z"
   }
 }
