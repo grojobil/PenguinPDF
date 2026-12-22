@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "startedAt": "2026-09-29T19:18:43.806Z",
-  "updatedAt": "2026-12-22T09:13:23.280Z",
-  "total": 2502,
+  "updatedAt": "2026-12-22T14:17:43.731Z",
+  "total": 2503,
   "byPlatform": {
     "macOS": 758,
     "Windows": 1557
@@ -128,13 +128,13 @@
     }
   ],
   "appStoreDownloads": {
-    "total": 187,
-    "through": "2026-12-19"
+    "total": 188,
+    "through": "2026-12-21"
   },
   "appStoreRating": {
     "count": 2,
     "average": 5,
     "storefront": "US",
-    "updatedAt": "2026-12-22T09:13:23.156Z"
+    "updatedAt": "2026-12-22T14:17:43.424Z"
   }
 }
