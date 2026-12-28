@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "startedAt": "2026-09-29T19:18:43.806Z",
-  "updatedAt": "2026-12-28T02:58:22.450Z",
-  "total": 2525,
+  "updatedAt": "2026-12-28T11:56:37.840Z",
+  "total": 2526,
   "byPlatform": {
-    "macOS": 768,
+    "macOS": 769,
     "Windows": 1567
   },
   "byRelease": {
     "v1.0.0": 171,
     "v2.0.0": 708,
     "v3.0.0": 24,
-    "v3.0.1": 1432
+    "v3.0.1": 1433
   },
   "assets": [
     {
@@ -117,7 +117,7 @@
       "name": "PenguinPDF-3.0.1-macOS-Intel.dmg",
       "release": "v3.0.1",
       "platform": "macOS",
-      "downloads": 174
+      "downloads": 175
     },
     {
       "id": 730553838,
@@ -135,6 +135,6 @@
     "count": 2,
     "average": 5,
     "storefront": "US",
-    "updatedAt": "2026-12-28T02:58:22.376Z"
+    "updatedAt": "2026-12-28T11:56:37.686Z"
   }
 }
